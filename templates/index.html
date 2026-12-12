@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Трекер Инсафа</title>
+    <style>
+        body { background-color: #0a0a0a; color: #00f2fe; font-family: Arial; text-align: center; padding-top: 40px; padding-bottom: 40px;}
+        h1 { text-shadow: 0 0 10px #00f2fe; }
+        
+        input { padding: 10px; margin: 5px; border-radius: 5px; border: 2px solid #00f2fe; background: #111; color: white; }
+        button { padding: 10px 20px; background-color: #00f2fe; color: #000; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background-color: #ff0844; color: white; }
+        
+        /* Блок с водой */
+        .water-box { margin: 20px auto; padding: 15px; width: 400px; border: 2px solid #4facfe; border-radius: 10px; background: rgba(79, 172, 254, 0.1); box-shadow: 0 0 15px rgba(79, 172, 254, 0.3);}
+        .water-box h3 { margin: 0 0 15px 0; color: #4facfe; }
+        
+        /* Список еды */
+        .food-list { list-style: none; padding: 0; margin-top: 30px; }
+        .food-list li { background: #111; border: 1px solid #333; margin: 10px auto; padding: 15px; width: 450px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;}
+        
+        .food-info { text-align: left; }
+        .food-name { font-weight: bold; font-size: 18px; }
+        .food-grams { color: #aaa; font-size: 14px;}
+        .macros { font-size: 14px; color: #888; margin-top: 5px;}
+        .calories { font-weight: bold; font-size: 20px; color: #ff0844;}
+        
+        /* Итого за день */
+        .total-box { margin-top: 30px; padding: 20px; border: 2px solid #00f2fe; border-radius: 10px; display: inline-block; background: rgba(0,242,254,0.1); width: 450px; box-shadow: 0 0 20px rgba(0,242,254,0.2);}
+        .total-macros { font-size: 16px; color: #aaa; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Трекер Инсафа</h1>
+    
+    <!-- Форма добавления еды -->
+    <form action="/add" method="POST">
+        <input type="text" name="food" placeholder="Название (Курица, Рис, Яйцо)" required>
+        <input type="number" name="grams" placeholder="Граммы" required>
+        <button type="submit">Добавить</button>
+    </form>
+
+    <!-- Блок с водой -->
+    <div class="water-box">
+        <h3>Вода: {{ total_water }} мл / 3000 мл</h3>
+        <form action="/add_water" method="POST">
+            <button type="submit" style="background-color: #4facfe;">+ Выпить стакан (250 мл)</button>
+        </form>
+    </div>
+
+        <!-- Блок добавления нового продукта -->
+    <div style="margin: 20px auto; padding: 15px; width: 450px; border: 2px dashed #ff0844; border-radius: 10px; background: rgba(255, 8, 68, 0.05);">
+        <h3 style="color: #ff0844; margin-top: 0;">Добавить новый продукт в базу</h3>
+        <form action="/add_product" method="POST" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
+            <input type="text" name="name" placeholder="Название (Банан)" required style="width: 100%;">
+            <input type="number" step="0.1" name="calories" placeholder="Ккал (на 100г)" required style="width: 45%;">
+            <input type="number" step="0.1" name="protein" placeholder="Белки" required style="width: 45%;">
+            <input type="number" step="0.1" name="fat" placeholder="Жиры" required style="width: 45%;">
+            <input type="number" step="0.1" name="carbs" placeholder="Углеводы" required style="width: 45%;">
+            <button type="submit" style="background-color: #ff0844; color: white; width: 100%; margin-top: 10px;">Добавить продукт</button>
+        </form>
+    </div>
+    <!-- Список съеденного -->
+    <ul class="food-list">
+        {% set total_cal = namespace(value=0) %}
+        {% set total_prot = namespace(value=0) %}
+        {% set total_fat = namespace(value=0) %}
+        {% set total_carb = namespace(value=0) %}
+        
+        {% for food in foods %}
+            <li>
+                <div class="food-info">
+                    <span class="food-name">{{ food['food'] }}</span>
+                    <span class="food-grams">({{ food['grams'] }} г.)</span>
+                    
+                    {% if food['calories'] %}
+                        {% set mult = food['grams'] / 100 %}
+                        <div class="macros">
+                            Б: {{ (food['protein'] * mult) | round(1) }} | 
+                            Ж: {{ (food['fat'] * mult) | round(1) }} | 
+                            У: {{ (food['carbs'] * mult) | round(1) }}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div>
+                    {% if food['calories'] %}
+                        {% set item_cal = (food['calories'] * food['grams'] / 100) | round(1) %}
+                        <span class="calories">{{ item_cal }} ккал</span>
+                        {% set total_cal.value = total_cal.value + item_cal %}
+                        {% set total_prot.value = total_prot.value + (food['protein'] * mult) %}
+                        {% set total_fat.value = total_fat.value + (food['fat'] * mult) %}
+                        {% set total_carb.value = total_carb.value + (food['carbs'] * mult) %}
+                    {% else %}
+                        <span style="color: red;">? ккал</span>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <!-- Итого за день -->
+    <div class="total-box">
+        <h2>Итого за день:</h2>
+        <h1>{{ total_cal.value | round(1) }} ккал</h1>
+        <div class="total-macros">
+            <b>Белки:</b> {{ total_prot.value | round(1) }} г. | 
+            <b>Жиры:</b> {{ total_fat.value | round(1) }} г. | 
+            <b>Углеводы:</b> {{ total_carb.value | round(1) }} г.
+        </div>
+    </div>
+</body>
+</html>
